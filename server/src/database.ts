@@ -5,16 +5,16 @@ const dbPath = path.resolve(__dirname, '../../hanshi.db');
 const db = new Database(dbPath);
 
 export function initDatabase() {
-    // Users table
-    db.exec(`
+  // Users table
+  db.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `);
 
-    // Characters table
-    db.exec(`
+  // Characters table
+  db.exec(`
     CREATE TABLE IF NOT EXISTS characters (
       char TEXT PRIMARY KEY,
       pinyin JSON,
@@ -24,8 +24,8 @@ export function initDatabase() {
     )
   `);
 
-    // User Progress table
-    db.exec(`
+  // User Progress table
+  db.exec(`
     CREATE TABLE IF NOT EXISTS user_progress (
       user_id TEXT,
       char_id TEXT,
@@ -38,7 +38,22 @@ export function initDatabase() {
     )
   `);
 
-    console.log('Database initialized');
+  // Review History table
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS review_history(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT,
+      char_id TEXT,
+      grade INTEGER,
+      reviewed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      srs_stage_before INTEGER,
+      srs_stage_after INTEGER,
+      FOREIGN KEY(user_id) REFERENCES users(id),
+      FOREIGN KEY(char_id) REFERENCES characters(char)
+    )
+    `);
+
+  console.log('Database initialized');
 }
 
 export default db;

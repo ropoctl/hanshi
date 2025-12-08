@@ -26,7 +26,7 @@ export const getReviewItems = async () => {
     return res.data;
 };
 
-export const submitReview = async (char: string, grade: number) => {
-    const res = await api.post('/review', { char, grade });
+export const submitReview = async (char: string, grade: number, type: 'read' | 'write') => {
+    const res = await api.post('/review', { char, grade, type });
     return res.data;
 };

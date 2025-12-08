@@ -9,6 +9,7 @@ interface ReviewItem {
     meanings: string; // JSON string
     compounds: string; // JSON string
     srs_stage: number | null;
+    type: 'read' | 'write';
 }
 
 const Practice: React.FC = () => {
@@ -30,6 +31,9 @@ const Practice: React.FC = () => {
         try {
             const data = await getReviewItems();
             setItems(data);
+            if (data.length > 0) {
+                setMode(data[0].type);
+            }
         } catch (error) {
             console.error('Failed to load items:', error);
         }
@@ -37,13 +41,14 @@ const Practice: React.FC = () => {
 
     const handleNext = () => {
         if (currentIndex < items.length - 1) {
-            setCurrentIndex(currentIndex + 1);
+            const nextIndex = currentIndex + 1;
+            setCurrentIndex(nextIndex);
             setRevealed(false);
             setComplete(false);
             setSubMode('quiz'); // Default to quiz
             setHintUsed(false); // Reset hint
             setMistakes(0); // Reset mistakes
-            setMode(Math.random() > 0.5 ? 'write' : 'read');
+            setMode(items[nextIndex].type);
         } else {
             alert('Session Complete!');
             navigate('/');
@@ -52,7 +57,7 @@ const Practice: React.FC = () => {
 
     const handleSubmit = async (grade: number) => {
         const item = items[currentIndex];
-        await submitReview(item.char, grade);
+        await submitReview(item.char, grade, item.type);
         handleNext();
     };
 

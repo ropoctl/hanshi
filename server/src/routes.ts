@@ -59,12 +59,13 @@ router.get('/review', (req, res) => {
         return;
     }
 
-    // Get items due for review OR new items (limit 10 new items per session)
+    // Get items due for review OR new items (limit 20 new items per session)
     const dueItems = db.prepare(`
-    SELECT c.*, up.srs_stage, up.last_reviewed
-    FROM characters c
-    LEFT JOIN user_progress up ON c.char = up.char_id AND up.user_id = ?
-    WHERE (up.next_review < ? OR up.next_review IS NULL)
+    SELECT c.*, up.srs_stage, up.last_reviewed, up.type
+    FROM user_progress up
+    JOIN characters c ON up.char_id = c.char
+    WHERE up.user_id = ? AND (up.next_review < ? OR up.next_review IS NULL)
+    ORDER BY up.next_review ASC
     LIMIT 20
   `).all(userId, Date.now());
 
@@ -74,16 +75,21 @@ router.get('/review', (req, res) => {
 // Submit Review
 router.post('/review', (req, res) => {
     const userId = req.cookies.userId;
-    const { char, grade } = req.body; // grade: 0-5
+    const { char, grade, type } = req.body; // grade: 0-5, type: 'read' | 'write'
 
     if (!userId) {
         res.status(401).json({ error: 'Unauthorized' });
         return;
     }
 
+    if (!type) {
+        res.status(400).json({ error: 'Missing review type' });
+        return;
+    }
+
     const currentProgress = db.prepare(`
-    SELECT * FROM user_progress WHERE user_id = ? AND char_id = ?
-  `).get(userId, char) as any;
+    SELECT * FROM user_progress WHERE user_id = ? AND char_id = ? AND type = ?
+  `).get(userId, char, type) as any;
 
     const currentStage = currentProgress ? currentProgress.srs_stage : 0;
     const currentEase = currentProgress ? currentProgress.ease_factor || 2.5 : 2.5;
@@ -92,11 +98,18 @@ router.post('/review', (req, res) => {
     const result = calculateNextReview(currentStage, currentEase, currentInterval, grade);
 
     const stmt = db.prepare(`
-    INSERT OR REPLACE INTO user_progress (user_id, char_id, srs_stage, next_review, last_reviewed)
-    VALUES (?, ?, ?, ?, ?)
+    INSERT OR REPLACE INTO user_progress (user_id, char_id, type, srs_stage, next_review, last_reviewed)
+    VALUES (?, ?, ?, ?, ?, ?)
   `);
 
-    stmt.run(userId, char, result.stage, result.nextReview, Date.now());
+    stmt.run(userId, char, type, result.stage, result.nextReview, Date.now());
+
+    // Log history
+    const historyStmt = db.prepare(`
+        INSERT INTO review_history (user_id, char_id, type, grade, srs_stage_before, srs_stage_after, reviewed_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+    historyStmt.run(userId, char, type, grade, currentStage, result.stage, Date.now());
 
     res.json(result);
 });
@@ -157,8 +170,8 @@ router.post('/library/load-all', (req, res) => {
     const allChars = db.prepare('SELECT char FROM characters').all() as { char: string }[];
 
     const insert = db.prepare(`
-        INSERT OR IGNORE INTO user_progress (user_id, char_id, srs_stage, next_review, last_reviewed)
-        VALUES (?, ?, 0, ?, ?)
+        INSERT OR IGNORE INTO user_progress (user_id, char_id, type, srs_stage, next_review, last_reviewed)
+        VALUES (?, ?, ?, 0, ?, ?)
     `);
 
     const now = Date.now();
@@ -166,7 +179,12 @@ router.post('/library/load-all', (req, res) => {
 
     const insertMany = db.transaction((chars: { char: string }[]) => {
         for (const c of chars) {
-            const result = insert.run(userId, c.char, now, now);
+            // Insert Read track
+            let result = insert.run(userId, c.char, 'read', now, now);
+            if (result.changes > 0) added++;
+
+            // Insert Write track
+            result = insert.run(userId, c.char, 'write', now, now);
             if (result.changes > 0) added++;
         }
     });
