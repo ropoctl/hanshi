@@ -32,7 +32,8 @@ const Practice: React.FC = () => {
             if (complete) {
                 handleSubmit(getAutoGrade());
             }
-        }
+        },
+        ignoreSelector: complete ? undefined : '.hanzi-writer-container'
     });
 
     useEffect(() => {

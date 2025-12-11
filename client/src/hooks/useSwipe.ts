@@ -6,6 +6,7 @@ interface SwipeInput {
     onSwipedRight?: () => void;
     onSwipedUp?: () => void;
     onSwipedDown?: () => void;
+    ignoreSelector?: string;
 }
 
 interface SwipeResult {
@@ -21,10 +22,12 @@ export default (input: SwipeInput): SwipeResult => {
     const minSwipeDistance = 50;
 
     const onTouchStart = (e: TouchEvent) => {
-        // Ignore touches on the HanziWriter canvas to prevent interference
-        const target = e.target as HTMLElement;
-        if (target.closest('.hanzi-writer-container')) {
-            return;
+        // Ignore touches on specific elements if configured
+        if (input.ignoreSelector) {
+            const target = e.target as HTMLElement;
+            if (target.closest(input.ignoreSelector)) {
+                return;
+            }
         }
 
         setTouchEnd(null); // Reset touch end
