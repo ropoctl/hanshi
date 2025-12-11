@@ -9,6 +9,12 @@
   --font-family: 'Inter', system-ui, Avenir, Helvetica, Arial, sans-serif;
 }
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
   padding: 0;
@@ -110,4 +116,19 @@ input[type="file"] {
   height: 100%;
   background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
   transition: width 0.3s ease;
+}
+
+@media (max-width: 600px) {
+  .app-container {
+    padding: 1rem;
+  }
+
+  .card {
+    padding: 1.5rem;
+    border-radius: 1rem;
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
 }

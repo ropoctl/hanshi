@@ -25,9 +25,12 @@ const HanziWriterWrapper: React.FC<HanziWriterProps> = ({
         // Clear previous writer
         containerRef.current.innerHTML = '';
 
+        // Calculate size based on window width (responsive)
+        const size = Math.min(300, window.innerWidth - 60); // 60px buffer for padding
+
         writerRef.current = HanziWriter.create(containerRef.current, char, {
-            width: 300,
-            height: 300,
+            width: size,
+            height: size,
             padding: 20,
             showOutline: showOutline,
             strokeAnimationSpeed: 1,

@@ -29,7 +29,7 @@ const Home: React.FC = () => {
     return (
         <div className="card">
             <div style={{ marginBottom: '2rem' }}>
-                <Logo style={{ height: '10rem', filter: 'drop-shadow(0 0 10px rgba(139, 92, 246, 0.3))' }} />
+                <Logo style={{ height: '10rem', maxWidth: '100%', display: 'block', margin: '0 auto', filter: 'drop-shadow(0 0 10px rgba(139, 92, 246, 0.3))' }} />
             </div>
             <p style={{ fontSize: '1.2rem', marginBottom: '2rem', opacity: 0.8 }}>
                 Upload your character list to start your magical journey!
