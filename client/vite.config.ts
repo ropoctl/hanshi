@@ -9,6 +9,7 @@ export default defineConfig(({ mode }) => {
     server: {
       host: true,
       port: parseInt(env.PORT) || 5173,
+      allowedHosts: true,
       proxy: {
         '/api': {
           target: env.API_TARGET || 'http://localhost:3000',
