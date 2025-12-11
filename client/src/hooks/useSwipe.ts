@@ -1,4 +1,5 @@
-import { TouchEvent, useState } from 'react';
+import { useState } from 'react';
+import type { TouchEvent } from 'react';
 
 interface SwipeInput {
     onSwipedLeft?: () => void;
@@ -20,6 +21,12 @@ export default (input: SwipeInput): SwipeResult => {
     const minSwipeDistance = 50;
 
     const onTouchStart = (e: TouchEvent) => {
+        // Ignore touches on the HanziWriter canvas to prevent interference
+        const target = e.target as HTMLElement;
+        if (target.closest('.hanzi-writer-container')) {
+            return;
+        }
+
         setTouchEnd(null); // Reset touch end
         setTouchStart({
             x: e.targetTouches[0].clientX,
