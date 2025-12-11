@@ -59,17 +59,37 @@ router.get('/review', (req, res) => {
         return;
     }
 
-    // Get items due for review OR new items (limit 20 new items per session)
-    const dueItems = db.prepare(`
-    SELECT c.*, up.srs_stage, up.last_reviewed, up.type
-    FROM user_progress up
-    JOIN characters c ON up.char_id = c.char
-    WHERE up.user_id = ? AND (up.next_review < ? OR up.next_review IS NULL)
-    ORDER BY up.next_review ASC
-    LIMIT 20
-  `).all(userId, Date.now());
+    // Fetch up to 20 of each to allow filling the session if one side is empty
+    const readItems = db.prepare(`
+        SELECT c.*, up.srs_stage, up.last_reviewed, up.type
+        FROM user_progress up
+        JOIN characters c ON up.char_id = c.char
+        WHERE up.user_id = ? AND up.type = 'read' AND (up.next_review < ? OR up.next_review IS NULL)
+        ORDER BY up.next_review ASC
+        LIMIT 20
+    `).all(userId, Date.now()) as any[];
 
-    res.json(dueItems);
+    const writeItems = db.prepare(`
+        SELECT c.*, up.srs_stage, up.last_reviewed, up.type
+        FROM user_progress up
+        JOIN characters c ON up.char_id = c.char
+        WHERE up.user_id = ? AND up.type = 'write' AND (up.next_review < ? OR up.next_review IS NULL)
+        ORDER BY up.next_review ASC
+        LIMIT 20
+    `).all(userId, Date.now()) as any[];
+
+    // Interleave items to maintain balance, up to 20 total
+    const dueItems = [];
+    let r = 0, w = 0;
+    while (dueItems.length < 20 && (r < readItems.length || w < writeItems.length)) {
+        if (r < readItems.length) dueItems.push(readItems[r++]);
+        if (dueItems.length < 20 && w < writeItems.length) dueItems.push(writeItems[w++]);
+    }
+
+    // Shuffle the final selection for variety
+    const shuffled = dueItems.sort(() => Math.random() - 0.5);
+
+    res.json(shuffled);
 });
 
 // Submit Review

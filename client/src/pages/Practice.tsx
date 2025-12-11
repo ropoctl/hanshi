@@ -72,8 +72,8 @@ const Practice: React.FC = () => {
 
     const getAutoGrade = () => {
         if (hintUsed) return 1; // Hard
-        if (mistakes === 0) return 5; // Easy (Excellent)
-        if (mistakes <= 2) return 3; // Good
+        if (mistakes <= 1) return 5; // Easy (Excellent) - Allow 1 slip-up
+        if (mistakes <= 5) return 3; // Good - Allow a few struggles
         return 1; // Hard (Too many mistakes)
     };
 

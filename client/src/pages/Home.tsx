@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { initAuth, uploadFile } from '../api';
+import Logo from '../components/Logo';
 
 const Home: React.FC = () => {
     const [uploading, setUploading] = useState(false);
@@ -27,7 +28,9 @@ const Home: React.FC = () => {
 
     return (
         <div className="card">
-            <h1>Hanzi Master</h1>
+            <div style={{ marginBottom: '2rem' }}>
+                <Logo style={{ height: '10rem', filter: 'drop-shadow(0 0 10px rgba(139, 92, 246, 0.3))' }} />
+            </div>
             <p style={{ fontSize: '1.2rem', marginBottom: '2rem', opacity: 0.8 }}>
                 Upload your character list to start your magical journey!
             </p>
