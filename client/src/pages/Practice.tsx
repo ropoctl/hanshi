@@ -27,6 +27,11 @@ const Practice: React.FC = () => {
     const swipeHandlers = useSwipe({
         onSwipedRight: () => {
             navigate('/');
+        },
+        onSwipedLeft: () => {
+            if (complete) {
+                handleSubmit(getAutoGrade());
+            }
         }
     });
 
