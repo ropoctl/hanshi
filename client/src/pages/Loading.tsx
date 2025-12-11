@@ -1,14 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { getJobProgress } from '../api';
 
 const Loading: React.FC = () => {
     const { jobId } = useParams<{ jobId: string }>();
     const navigate = useNavigate();
+    const location = useLocation();
     const [progress, setProgress] = useState({ processed: 0, total: 0, status: 'pending' });
 
     useEffect(() => {
         if (!jobId) return;
+
+        const query = new URLSearchParams(location.search);
+        const redirectPath = query.get('redirect') || '/practice';
 
         const interval = setInterval(async () => {
             try {
@@ -17,7 +21,7 @@ const Loading: React.FC = () => {
 
                 if (data.status === 'completed') {
                     clearInterval(interval);
-                    setTimeout(() => navigate('/practice'), 1000);
+                    setTimeout(() => navigate(redirectPath), 1000);
                 } else if (data.status === 'failed') {
                     clearInterval(interval);
                     alert('Processing failed!');
@@ -29,7 +33,7 @@ const Loading: React.FC = () => {
         }, 1000);
 
         return () => clearInterval(interval);
-    }, [jobId, navigate]);
+    }, [jobId, navigate, location.search]);
 
     const percentage = progress.total > 0 ? (progress.processed / progress.total) * 100 : 0;
 

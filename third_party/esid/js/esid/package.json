@@ -1,0 +1,19 @@
+{
+    "name": "sqlite-esid",
+    "version": "0.1.0",
+    "description": "SQLite extension for unique 64-bit IDs (Snowflake) for better-sqlite3",
+    "main": "index.js",
+    "types": "index.d.ts",
+    "scripts": {
+        "install": "node build.js",
+        "test": "node test.js"
+    },
+    "peerDependencies": {
+        "better-sqlite3": "*"
+    },
+    "devDependencies": {
+        "better-sqlite3": "^11.0.0"
+    },
+    "author": "",
+    "license": "MIT"
+}

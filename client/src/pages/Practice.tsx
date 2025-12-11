@@ -199,19 +199,21 @@ const Practice: React.FC = () => {
                             <h2 style={{ color: 'var(--accent-color)' }}>{pinyin}</h2>
                             <p style={{ fontSize: '1.2rem' }}>{meanings.join(', ')}</p>
 
-                            <div style={{ marginTop: '2rem', textAlign: 'left', background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '0.5rem' }}>
-                                <p style={{ opacity: 0.7, fontSize: '0.9rem' }}>Compounds:</p>
-                                {compounds.map((c: any, i: number) => (
-                                    <div key={i} style={{ marginBottom: '0.5rem' }}>
-                                        <span style={{ color: 'var(--secondary-color)' }}>{c.hanzi}</span> ({c.pinyin}): {c.meaning}
-                                    </div>
-                                ))}
-                            </div>
+                            {compounds.length > 0 && (
+                                <div style={{ marginTop: '2rem', textAlign: 'left', background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '0.5rem' }}>
+                                    <p style={{ opacity: 0.7, fontSize: '0.9rem' }}>Compounds:</p>
+                                    {compounds.map((c: any, i: number) => (
+                                        <div key={i} style={{ marginBottom: '0.5rem' }}>
+                                            <span style={{ color: 'var(--secondary-color)' }}>{c.hanzi}</span> ({c.pinyin}): {c.meaning}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
 
                             <div style={{ marginTop: '2rem', display: 'flex', gap: '1rem', justifyContent: 'center' }}>
-                                <button className="btn" style={{ background: '#ef4444' }} onClick={() => handleSubmit(1)}>Hard</button>
-                                <button className="btn" style={{ background: '#eab308' }} onClick={() => handleSubmit(3)}>Good</button>
-                                <button className="btn" style={{ background: '#22c55e' }} onClick={() => handleSubmit(5)}>Easy</button>
+                                <button className="btn btn-hard" onClick={() => handleSubmit(1)}>Hard</button>
+                                <button className="btn btn-good" onClick={() => handleSubmit(3)}>Good</button>
+                                <button className="btn btn-easy" onClick={() => handleSubmit(5)}>Easy</button>
                             </div>
                         </div>
                     )}

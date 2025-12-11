@@ -39,3 +39,8 @@ yarn-error.log*
 
 # Agent artifacts (if any end up in the repo)
 .gemini/
+
+# Third Party Build Artifacts
+third_party/esid/rust/esid/target/
+third_party/esid/sqlite_esid.egg-info/
+third_party/esid/**/__pycache__/

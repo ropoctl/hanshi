@@ -30,3 +30,33 @@ export const submitReview = async (char: string, grade: number, type: 'read' | '
     const res = await api.post('/review', { char, grade, type });
     return res.data;
 };
+
+export const getMe = async () => {
+    const res = await api.get('/auth/me');
+    return res.data.user; // { id, isAdmin }
+};
+
+export const getLists = async () => {
+    const res = await api.get('/lists');
+    return res.data;
+};
+
+export const createList = async (formData: FormData) => {
+    const res = await api.post('/lists', formData);
+    return res.data;
+};
+
+export const loadList = async (id: string) => {
+    const res = await api.post(`/lists/${id}/load`);
+    return res.data;
+};
+
+export const deleteList = async (id: string) => {
+    const res = await api.delete(`/lists/${id}`);
+    return res.data;
+};
+
+export const updateList = async (id: string, data: { isPublic?: boolean }) => {
+    const res = await api.patch(`/lists/${id}`, data);
+    return res.data;
+};

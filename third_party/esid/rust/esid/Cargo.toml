@@ -1,0 +1,11 @@
+[package]
+name = "sqlite-esid"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+rusqlite = { version = "0.32.1", features = ["bundled"] }
+libc = "0.2"
+
+[build-dependencies]
+cc = "1.0"
