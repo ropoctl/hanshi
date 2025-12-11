@@ -110,29 +110,22 @@ const Practice: React.FC = () => {
     }
 
     return (
-        <div className="card" style={{ maxWidth: '600px', margin: '0 auto' }}>
-            <div style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="card practice-card" style={{ maxWidth: '600px', margin: '0 auto' }}>
+            <div className="practice-header">
                 <button
                     onClick={() => navigate('/')}
-                    style={{
-                        background: 'none',
-                        border: 'none',
-                        color: 'var(--text-color)',
-                        cursor: 'pointer',
-                        fontSize: '1.2rem',
-                        opacity: 0.7
-                    }}
+                    className="btn-text"
                 >
                     ← Home
                 </button>
                 <span>{currentIndex + 1} / {items.length}</span>
-                <span style={{ fontSize: '0.9rem', opacity: 0.7 }}>Mode: {mode === 'write' ? 'Writing' : 'Reading'}</span>
+                <span className="mode-badge">Mode: {mode === 'write' ? 'Writing' : 'Reading'}</span>
             </div>
 
             {mode === 'write' ? (
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                    <h2 style={{ color: 'var(--accent-color)', marginBottom: '0.5rem' }}>{pinyin}</h2>
-                    <p style={{ marginBottom: '2rem', fontStyle: 'italic' }}>{meanings.join(', ')}</p>
+                <div className="practice-content">
+                    <h2 className="practice-pinyin">{pinyin}</h2>
+                    <p className="practice-meanings">{meanings.join(', ')}</p>
 
                     {subMode === 'study' ? (
                         <div style={{ animation: 'fadeIn 0.5s' }}>
