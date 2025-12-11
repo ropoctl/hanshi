@@ -23,6 +23,7 @@
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
     "multer": "^2.0.2",
+    "sqlite-esid": "file:../third_party/esid/js/esid",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3",
     "uuid": "^9.0.1",

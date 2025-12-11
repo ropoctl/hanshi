@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3';
 import path from 'path';
-import { load } from '../../third_party/esid/js/esid';
+import { load } from 'sqlite-esid';
 
 const dbPath = path.resolve(__dirname, '../../hanshi.db');
 const db = new Database(dbPath);

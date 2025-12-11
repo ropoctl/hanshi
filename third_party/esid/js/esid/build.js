@@ -9,13 +9,14 @@ const outDir = __dirname;
 const isMac = os.platform() === 'darwin';
 const outFile = path.join(outDir, isMac ? 'esid.dylib' : 'esid.so');
 
-console.log('Compiling esid extension...');
+console.log('Compiling esid extension with GCC...');
 
 let cmd;
 if (isMac) {
-    // On macOS we need -undefined dynamic_lookup
+    // On macOS we need -undefined dynamic_lookup to link against the host's SQLite symbols
     cmd = `gcc -shared -fPIC -O3 -undefined dynamic_lookup -I "${srcDir}" "${srcFile}" -o "${outFile}"`;
 } else {
+    // On Linux, -fPIC is standard for shared objects
     cmd = `gcc -shared -fPIC -O3 -I "${srcDir}" "${srcFile}" -o "${outFile}"`;
 }
 
