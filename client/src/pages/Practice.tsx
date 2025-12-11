@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getReviewItems, submitReview } from '../api';
 import HanziWriterWrapper from '../components/HanziWriter';
+import useSwipe from '../hooks/useSwipe';
 
 interface ReviewItem {
     char: string;
@@ -22,6 +23,12 @@ const Practice: React.FC = () => {
     const [complete, setComplete] = useState(false);
     const [mistakes, setMistakes] = useState(0);
     const navigate = useNavigate();
+
+    const swipeHandlers = useSwipe({
+        onSwipedRight: () => {
+            navigate('/');
+        }
+    });
 
     useEffect(() => {
         loadItems();
@@ -110,7 +117,11 @@ const Practice: React.FC = () => {
     }
 
     return (
-        <div className="card practice-card" style={{ maxWidth: '600px', margin: '0 auto' }}>
+        <div
+            className="card practice-card"
+            style={{ maxWidth: '600px', margin: '0 auto' }}
+            {...swipeHandlers}
+        >
             <div className="practice-header">
                 <button
                     onClick={() => navigate('/')}
