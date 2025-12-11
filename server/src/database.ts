@@ -18,7 +18,8 @@ export function initDatabase() {
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY,
       cookie_id TEXT UNIQUE,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      is_admin INTEGER DEFAULT 0
     )
   `);
 
@@ -69,7 +70,9 @@ export function initDatabase() {
     CREATE TABLE IF NOT EXISTS word_lists (
       id INTEGER PRIMARY KEY,
       name TEXT NOT NULL,
-      description TEXT
+      description TEXT,
+      owner_id INTEGER REFERENCES users(id),
+      is_public INTEGER DEFAULT 0
     )
   `);
 
@@ -85,6 +88,35 @@ export function initDatabase() {
   `);
 
   console.log('Database initialized');
+  migrateSchema();
+}
+
+function migrateSchema() {
+  // Check for missing columns in users
+  try {
+    const userCols = db.prepare("PRAGMA table_info(users)").all() as any[];
+    if (!userCols.find(c => c.name === 'is_admin')) {
+      console.log('Migrating users table: adding is_admin');
+      db.prepare("ALTER TABLE users ADD COLUMN is_admin INTEGER DEFAULT 0").run();
+    }
+  } catch (e) {
+    console.error('Migration error (users):', e);
+  }
+
+  // Check for missing columns in word_lists
+  try {
+    const listCols = db.prepare("PRAGMA table_info(word_lists)").all() as any[];
+    if (!listCols.find(c => c.name === 'owner_id')) {
+      console.log('Migrating word_lists table: adding owner_id');
+      db.prepare("ALTER TABLE word_lists ADD COLUMN owner_id INTEGER REFERENCES users(id)").run();
+    }
+    if (!listCols.find(c => c.name === 'is_public')) {
+      console.log('Migrating word_lists table: adding is_public');
+      db.prepare("ALTER TABLE word_lists ADD COLUMN is_public INTEGER DEFAULT 0").run();
+    }
+  } catch (e) {
+    console.error('Migration error (word_lists):', e);
+  }
 }
 
 export default db;
