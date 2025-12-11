@@ -81,7 +81,7 @@ const Practice: React.FC = () => {
         return (
             <div className="card">
                 <h1>No reviews due!</h1>
-                <button className="btn" onClick={() => navigate('/')}>Back Home</button>
+                <button className="btn btn-secondary" onClick={() => navigate('/')}>Back Home</button>
             </div>
         );
     }
@@ -142,7 +142,7 @@ const Practice: React.FC = () => {
                                 showOutline={true}
                             />
                             <div style={{ marginTop: '2rem' }}>
-                                <button className="btn" onClick={() => setSubMode('quiz')}>Ready to Write</button>
+                                <button className="btn btn-primary" onClick={() => setSubMode('quiz')}>Ready to Write</button>
                             </div>
                         </div>
                     ) : (
@@ -160,7 +160,7 @@ const Practice: React.FC = () => {
                                     <p style={{ color: getAutoGrade() >= 5 ? '#4ade80' : getAutoGrade() >= 3 ? '#eab308' : '#ef4444', fontWeight: 'bold', fontSize: '1.2rem' }}>
                                         {getAutoGrade() >= 5 ? 'Excellent!' : getAutoGrade() >= 3 ? 'Good!' : 'Hard'}
                                     </p>
-                                    <button className="btn" onClick={() => handleSubmit(getAutoGrade())}>Next</button>
+                                    <button className="btn btn-primary" onClick={() => handleSubmit(getAutoGrade())}>Next</button>
                                 </div>
                             )}
 
