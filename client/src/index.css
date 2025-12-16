@@ -143,6 +143,28 @@ h1 {
   transform: translateY(-2px);
 }
 
+.btn-icon {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-color);
+  opacity: 0.6;
+  transition: all 0.2s ease;
+  padding: 0.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+}
+
+.btn-icon:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.05);
+  transform: translateX(-2px);
+}
+
 /* Review Buttons */
 .btn-hard {
   background: linear-gradient(135deg, #f43f5e, #e11d48);

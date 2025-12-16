@@ -24,10 +24,14 @@ const Settings: React.FC = () => {
 
     return (
         <div className="app-container">
-            <div className="header">
-                <button onClick={() => navigate('/')} className="btn-icon">←</button>
+            <div className="header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+                <button onClick={() => navigate('/')} className="btn-icon" aria-label="Back">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M19 12H5M12 19l-7-7 7-7" />
+                    </svg>
+                </button>
                 <Logo style={{ height: '3rem' }} />
-                <div style={{ width: '2rem' }}></div>
+                <div style={{ width: '3rem' }}></div>
             </div>
 
             <div className="card" style={{ marginTop: '2rem', padding: '2rem' }}>
