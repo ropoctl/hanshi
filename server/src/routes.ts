@@ -12,6 +12,12 @@ const upload = multer({ storage: multer.memoryStorage() });
 function getUserId(req: express.Request): bigint | null {
     const cookieId = req.cookies.userId;
     if (!cookieId) return null;
+
+    // Check sessions table first
+    const session = db.prepare('SELECT user_id FROM sessions WHERE cookie_id = ?').get(cookieId) as { user_id: bigint } | undefined;
+    if (session) return session.user_id;
+
+    // Fallback to legacy users table (should be migrated, but just in case)
     const user = db.prepare('SELECT id FROM users WHERE cookie_id = ?').get(cookieId) as { id: bigint } | undefined;
     return user ? user.id : null;
 }
@@ -22,9 +28,18 @@ router.post('/auth/init', (req, res) => {
     let userId: bigint | null = null;
 
     if (cookieId) {
-        const user = db.prepare('SELECT id FROM users WHERE cookie_id = ?').get(cookieId) as { id: bigint } | undefined;
-        if (user) {
-            userId = user.id;
+        // Check session
+        const session = db.prepare('SELECT user_id FROM sessions WHERE cookie_id = ?').get(cookieId) as { user_id: bigint } | undefined;
+        if (session) {
+            userId = session.user_id;
+        } else {
+            // Check legacy
+            const user = db.prepare('SELECT id FROM users WHERE cookie_id = ?').get(cookieId) as { id: bigint } | undefined;
+            if (user) {
+                userId = user.id;
+                // Migrate to session if missing (lazy migration)
+                db.prepare('INSERT OR IGNORE INTO sessions (cookie_id, user_id) VALUES (?, ?)').run(cookieId, userId);
+            }
         }
     }
 
@@ -33,14 +48,63 @@ router.post('/auth/init', (req, res) => {
         userId = db.prepare('SELECT esid()').pluck().get() as bigint;
         cookieId = uuidv4();
 
-        const stmt = db.prepare('INSERT INTO users (id, cookie_id) VALUES (?, ?)');
-        stmt.run(userId, cookieId);
+        const transaction = db.transaction(() => {
+            db.prepare('INSERT INTO users (id) VALUES (?)').run(userId);
+            db.prepare('INSERT INTO sessions (cookie_id, user_id) VALUES (?, ?)').run(cookieId, userId);
+        });
+        transaction();
 
         res.cookie('userId', cookieId, { httpOnly: true, maxAge: 365 * 24 * 60 * 60 * 1000 });
     }
 
     // Return the ESID (as string due to JSON serialization patch)
     res.json({ userId });
+});
+
+// Generate Auth Token (for QR)
+router.get('/auth/token', (req, res) => {
+    const userId = getUserId(req);
+    if (!userId) {
+        return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const token = uuidv4();
+    const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes
+
+    db.prepare('INSERT INTO auth_tokens (token, user_id, expires_at) VALUES (?, ?, ?)').run(token, userId, expiresAt);
+
+    res.json({ token, expiresAt });
+});
+
+// Connect Device (Consume Token)
+router.post('/auth/connect', (req, res) => {
+    const { token } = req.body;
+    if (!token) {
+        return res.status(400).json({ error: 'Token required' });
+    }
+
+    const row = db.prepare('SELECT user_id, expires_at FROM auth_tokens WHERE token = ?').get(token) as any;
+
+    if (!row) {
+        return res.status(404).json({ error: 'Invalid token' });
+    }
+
+    if (row.expires_at < Date.now()) {
+        db.prepare('DELETE FROM auth_tokens WHERE token = ?').run(token);
+        return res.status(400).json({ error: 'Token expired' });
+    }
+
+    // Create new session for this device
+    const cookieId = uuidv4();
+    db.prepare('INSERT INTO sessions (cookie_id, user_id) VALUES (?, ?)').run(cookieId, row.user_id);
+
+    // Set cookie
+    res.cookie('userId', cookieId, { httpOnly: true, maxAge: 365 * 24 * 60 * 60 * 1000 });
+
+    // Delete used token
+    db.prepare('DELETE FROM auth_tokens WHERE token = ?').run(token);
+
+    res.json({ success: true, userId: row.user_id.toString() });
 });
 
 // Upload
@@ -116,6 +180,10 @@ router.get('/review', (req, res) => {
     res.json(shuffled);
 });
 
+import { schedule, Grade, FSRSItem, interval } from './fsrs';
+
+// ...
+
 // Submit Review
 router.post('/review', (req, res) => {
     const userId = getUserId(req);
@@ -131,49 +199,51 @@ router.post('/review', (req, res) => {
 
     const row = db.prepare('SELECT * FROM user_progress WHERE user_id = ? AND char_id = ? AND type = ?').get(userId, char, type) as any;
 
-    let currentStage = 0;
-    let currentEase = 2.5;
-    let currentInterval = 0;
-
-    if (row) {
-        currentStage = row.srs_stage;
-        // We don't store ease/interval in DB for simplicity in this MVP, 
-        // but ideally we should. For now, we recalculate or assume defaults/stateless.
-        // Actually, to implement SM-2 properly, we NEED ease and interval.
-        // But the schema only has srs_stage.
-        // Let's map srs_stage to interval roughly or just use the srs logic as is.
-        // Wait, the previous implementation didn't store ease/interval either?
-        // Let's look at srs.ts. It takes currentInterval.
-        // If we don't store it, we can't implement full SM-2.
-        // For now, let's assume interval based on stage?
-        // Stage 0: 0, Stage 1: 1, Stage 2: 6...
-        // This is a simplification.
-        if (currentStage === 1) currentInterval = 1;
-        if (currentStage > 1) currentInterval = Math.pow(2, currentStage - 1) * 3; // Approx
+    let item: FSRSItem | null = null;
+    if (row && row.stability !== null && row.difficulty !== null) {
+        item = {
+            stability: row.stability,
+            difficulty: row.difficulty,
+            last_reviewed: row.last_reviewed
+        };
     }
 
-    const result = calculateNextReview(currentStage, currentEase, currentInterval, grade);
+    // Map frontend grade to FSRS Grade
+    // Frontend: 1 (Hard/Forgot), 3 (Good), 5 (Easy)
+    let fsrsGrade: Grade;
+    if (grade <= 1) fsrsGrade = Grade.Forgot;
+    else if (grade <= 3) fsrsGrade = Grade.Good;
+    else fsrsGrade = Grade.Easy;
+
+    const result = schedule(item, fsrsGrade);
 
     // Update Progress
     const update = db.prepare(`
-        INSERT INTO user_progress (user_id, char_id, type, srs_stage, next_review, last_reviewed)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO user_progress (user_id, char_id, type, srs_stage, next_review, last_reviewed, stability, difficulty)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(user_id, char_id, type) DO UPDATE SET
         srs_stage = excluded.srs_stage,
         next_review = excluded.next_review,
-        last_reviewed = excluded.last_reviewed
+        last_reviewed = excluded.last_reviewed,
+        stability = excluded.stability,
+        difficulty = excluded.difficulty
     `);
 
-    update.run(userId, char, type, result.stage, result.nextReview, Date.now());
+    // We map stability to a "stage" roughly for backward compat or UI display if needed, 
+    // but really srs_stage is less relevant now. We can just increment it or use it as a counter.
+    // Let's just keep it as is or increment it.
+    const newStage = row ? row.srs_stage + 1 : 1;
+
+    update.run(userId, char, type, newStage, result.next_review, Date.now(), result.stability, result.difficulty);
 
     // Log History
     const history = db.prepare(`
-        INSERT INTO review_history (id, user_id, char_id, type, grade, srs_stage_before, srs_stage_after)
-        VALUES (esid(), ?, ?, ?, ?, ?, ?)
+        INSERT INTO review_history (id, user_id, char_id, type, grade, srs_stage_before, srs_stage_after, stability, difficulty)
+        VALUES (esid(), ?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    history.run(userId, char, type, grade, currentStage, result.stage);
+    history.run(userId, char, type, grade, row ? row.srs_stage : 0, newStage, result.stability, result.difficulty);
 
-    res.json({ success: true, nextReview: result.nextReview });
+    res.json({ success: true, nextReview: result.next_review });
 });
 
 // Stroke Data Proxy/Cache
@@ -370,8 +440,17 @@ router.post('/lists/:id/load', (req, res) => {
     }
 
     const insert = db.prepare(`
-        INSERT OR IGNORE INTO user_progress (user_id, char_id, type, srs_stage, next_review, last_reviewed)
-        VALUES (?, ?, ?, 0, ?, NULL)
+        INSERT OR IGNORE INTO user_progress (user_id, char_id, type, srs_stage, next_review, last_reviewed, stability, difficulty)
+        VALUES (?, ?, ?, 0, ?, NULL, ?, ?)
+    `);
+
+    // Prepare statement to find latest history for a char/type
+    const findHistory = db.prepare(`
+        SELECT stability, difficulty, reviewed_at 
+        FROM review_history 
+        WHERE user_id = ? AND char_id = ? AND type = ? 
+        ORDER BY reviewed_at DESC 
+        LIMIT 1
     `);
 
     const now = Date.now();
@@ -379,8 +458,32 @@ router.post('/lists/:id/load', (req, res) => {
 
     const loadTransaction = db.transaction(() => {
         for (const item of items) {
-            const r1 = insert.run(userId, item.char_id, 'read', now);
-            const r2 = insert.run(userId, item.char_id, 'write', now);
+            // Check history for Read
+            const histRead = findHistory.get(userId, item.char_id, 'read') as any;
+            let sRead = 0, dRead = 0, nextRead = now;
+            if (histRead && histRead.stability) {
+                sRead = histRead.stability;
+                dRead = histRead.difficulty;
+                // Calculate next review: last_reviewed + interval
+                // interval(0.9, s) returns days
+                const ivl = interval(0.9, sRead);
+                const lastReviewed = new Date(histRead.reviewed_at).getTime();
+                nextRead = lastReviewed + ivl * 24 * 60 * 60 * 1000;
+            }
+
+            // Check history for Write
+            const histWrite = findHistory.get(userId, item.char_id, 'write') as any;
+            let sWrite = 0, dWrite = 0, nextWrite = now;
+            if (histWrite && histWrite.stability) {
+                sWrite = histWrite.stability;
+                dWrite = histWrite.difficulty;
+                const ivl = interval(0.9, sWrite);
+                const lastReviewed = new Date(histWrite.reviewed_at).getTime();
+                nextWrite = lastReviewed + ivl * 24 * 60 * 60 * 1000;
+            }
+
+            const r1 = insert.run(userId, item.char_id, 'read', nextRead, sRead, dRead);
+            const r2 = insert.run(userId, item.char_id, 'write', nextWrite, sWrite, dWrite);
             if (r1.changes > 0 || r2.changes > 0) addedCount++;
         }
     });
@@ -471,6 +574,44 @@ router.patch('/lists/:id', (req, res) => {
     }
 
     res.json({ success: true });
+});
+
+// Reset Progress
+router.post('/reset', (req, res) => {
+    const userId = getUserId(req);
+    if (!userId) {
+        return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const deleteProgress = db.transaction(() => {
+        db.prepare('DELETE FROM user_progress WHERE user_id = ?').run(userId);
+        db.prepare('DELETE FROM review_history WHERE user_id = ?').run(userId);
+    });
+
+    try {
+        deleteProgress();
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Failed to reset progress:', error);
+        res.status(500).json({ error: 'Failed to reset progress' });
+    }
+});
+
+// Clear Queue (Smart Reset)
+router.post('/queue/clear', (req, res) => {
+    const userId = getUserId(req);
+    if (!userId) {
+        return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    try {
+        // Only delete user_progress, keep review_history
+        db.prepare('DELETE FROM user_progress WHERE user_id = ?').run(userId);
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Failed to clear queue:', error);
+        res.status(500).json({ error: 'Failed to clear queue' });
+    }
 });
 
 export default router;

@@ -4,10 +4,12 @@ import Home from './pages/Home';
 import Loading from './pages/Loading';
 import Practice from './pages/Practice';
 import Lists from './pages/Lists';
+import Settings from './pages/Settings';
+import Connect from './pages/Connect';
 import { initAuth } from './api';
 import './App.css';
 
-function App() {
+const App: React.FC = () => {
   useEffect(() => {
     initAuth().catch(console.error);
   }, []);
@@ -20,10 +22,12 @@ function App() {
           <Route path="/loading/:jobId" element={<Loading />} />
           <Route path="/practice" element={<Practice />} />
           <Route path="/lists" element={<Lists />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/connect" element={<Connect />} />
         </Routes>
       </div>
     </Router>
   );
-}
+};
 
 export default App;

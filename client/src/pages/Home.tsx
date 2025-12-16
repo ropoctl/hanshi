@@ -2,8 +2,22 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import Logo from '../components/Logo';
 
+import { clearQueue } from '../api';
+
 const Home: React.FC = () => {
     const navigate = useNavigate();
+
+    const handleClearQueue = async () => {
+        if (confirm('Clear active reviews? Your progress history will be saved, and you can resume later by reloading your lists.')) {
+            try {
+                await clearQueue();
+                alert('Queue cleared.');
+            } catch (error) {
+                console.error('Failed to clear queue:', error);
+                alert('Failed to clear queue.');
+            }
+        }
+    };
 
     return (
         <div className="app-container">
@@ -17,8 +31,16 @@ const Home: React.FC = () => {
                     Start Practice
                 </button>
 
-                <button onClick={() => navigate('/lists')} className="btn-secondary" style={{ width: '100%' }}>
+                <button onClick={() => navigate('/lists')} className="btn-secondary" style={{ width: '100%', marginBottom: '1rem' }}>
                     Manage Word Lists
+                </button>
+
+                <button onClick={handleClearQueue} className="btn-secondary" style={{ width: '100%', opacity: 0.8, marginBottom: '1rem' }}>
+                    Clear Active Reviews
+                </button>
+
+                <button onClick={() => navigate('/settings')} className="btn-secondary" style={{ width: '100%', opacity: 0.6 }}>
+                    Settings
                 </button>
             </div>
         </div>

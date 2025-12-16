@@ -60,3 +60,23 @@ export const updateList = async (id: string, data: { isPublic?: boolean }) => {
     const res = await api.patch(`/lists/${id}`, data);
     return res.data;
 };
+
+export const resetProgress = async () => {
+    const res = await api.post('/reset');
+    return res.data;
+};
+
+export const clearQueue = async () => {
+    const res = await api.post('/queue/clear');
+    return res.data;
+};
+
+export const getAuthToken = async () => {
+    const res = await api.get('/auth/token');
+    return res.data;
+};
+
+export const connectDevice = async (token: string) => {
+    const res = await api.post('/auth/connect', { token });
+    return res.data;
+};
