@@ -36,11 +36,12 @@ function migrate() {
             for (const row of items) {
                 // Approximate stability based on SRS stage (Exponential backoff)
                 let s = 0;
-                if (row.srs_stage > 0) {
-                    if (row.srs_stage === 1) s = 1;
-                    else if (row.srs_stage === 2) s = 3;
-                    else if (row.srs_stage === 3) s = 7;
-                    else s = 7 * Math.pow(2, row.srs_stage - 3);
+                const stage = Number(row.srs_stage);
+                if (stage > 0) {
+                    if (stage === 1) s = 1;
+                    else if (stage === 2) s = 3;
+                    else if (stage === 3) s = 7;
+                    else s = 7 * Math.pow(2, stage - 3);
                 }
 
                 // Default difficulty to 5.0

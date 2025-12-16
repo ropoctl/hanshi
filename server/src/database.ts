@@ -209,14 +209,15 @@ function migrateSchema() {
           // Stage 4: 14d -> S=14
           // ...
           let s = 0;
-          if (row.srs_stage > 0) {
+          const stage = Number(row.srs_stage);
+          if (stage > 0) {
             // Simple approximation: 2^(stage-1) * 1.5 roughly? 
             // Let's just use a simple mapping that feels right for "days".
             // 1, 3, 7, 14, 30, 60...
-            if (row.srs_stage === 1) s = 1;
-            else if (row.srs_stage === 2) s = 3;
-            else if (row.srs_stage === 3) s = 7;
-            else s = 7 * Math.pow(2, row.srs_stage - 3);
+            if (stage === 1) s = 1;
+            else if (stage === 2) s = 3;
+            else if (stage === 3) s = 7;
+            else s = 7 * Math.pow(2, stage - 3);
           }
 
           // Default difficulty to 5.0 (middle of 1-10)

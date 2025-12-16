@@ -232,7 +232,8 @@ router.post('/review', (req, res) => {
     // We map stability to a "stage" roughly for backward compat or UI display if needed, 
     // but really srs_stage is less relevant now. We can just increment it or use it as a counter.
     // Let's just keep it as is or increment it.
-    const newStage = row ? row.srs_stage + 1 : 1;
+    const currentStage = row ? Number(row.srs_stage) : 0;
+    const newStage = currentStage + 1;
 
     update.run(userId, char, type, newStage, result.next_review, Date.now(), result.stability, result.difficulty);
 
@@ -241,7 +242,7 @@ router.post('/review', (req, res) => {
         INSERT INTO review_history (id, user_id, char_id, type, grade, srs_stage_before, srs_stage_after, stability, difficulty)
         VALUES (esid(), ?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    history.run(userId, char, type, grade, row ? row.srs_stage : 0, newStage, result.stability, result.difficulty);
+    history.run(userId, char, type, grade, currentStage, newStage, result.stability, result.difficulty);
 
     res.json({ success: true, nextReview: result.next_review });
 });
